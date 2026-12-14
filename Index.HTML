@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KAVYA MATH</title>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:linear-gradient(135deg,#090979,#4b0082,#00bfff);
+ color:white;
+}
+
+header{
+ text-align:center;
+ padding:30px 10px;
+ background:linear-gradient(120deg,#7b2ff7,#2575fc);
+ animation:color 4s infinite alternate;
+}
+
+@keyframes color{
+ from{filter:hue-rotate(0deg)}
+ to{filter:hue-rotate(50deg)}
+}
+
+header h1{
+ font-size:38px;
+ letter-spacing:3px;
+ margin:10px;
+}
+
+.math-icons{
+ font-size:25px;
+ animation:float 2s infinite alternate;
+}
+
+@keyframes float{
+ to{transform:translateY(-10px)}
+}
+
+.container{
+ max-width:650px;
+ margin:25px auto;
+ padding:15px;
+}
+
+.card{
+ background:white;
+ color:#222;
+ padding:22px;
+ border-radius:20px;
+ margin-bottom:22px;
+ box-shadow:0 8px 25px #0003;
+ animation:show 1s ease;
+}
+
+@keyframes show{
+ from{opacity:0;transform:translateY(25px)}
+ to{opacity:1;transform:translateY(0)}
+}
+
+h2{color:#5631c9}
+
+input,select,textarea{
+ width:100%;
+ padding:14px;
+ margin-top:10px;
+ border:2px solid #ddd;
+ border-radius:10px;
+ font-size:16px;
+}
+
+textarea{height:100px}
+
+button{
+ width:100%;
+ padding:15px;
+ margin-top:15px;
+ border:0;
+ border-radius:12px;
+ background:linear-gradient(90deg,#7b2ff7,#2575fc);
+ color:white;
+ font-size:17px;
+ font-weight:bold;
+ cursor:pointer;
+}
+
+button:active{transform:scale(.96)}
+
+#result{
+ display:none;
+ background:#e8fff1;
+ color:#075c35;
+ padding:18px;
+ border-radius:12px;
+ margin-top:18px;
+ line-height:1.8;
+ overflow-wrap:anywhere;
+}
+
+#preview{
+ max-width:100%;
+ max-height:250px;
+ display:none;
+ margin-top:15px;
+ border-radius:12px;
+}
+
+#status{
+ color:#5631c9;
+ font-weight:bold;
+}
+
+footer{
+ text-align:center;
+ padding:25px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="math-icons">➕ ➖ ✖️ ➗</div>
+<h1>KAVYA MATH</h1>
+<p>Smart Maths Learning | स्मार्ट गणित सीखें</p>
+<h3>Class 1 to 12</h3>
+</header>
+
+<div class="container">
+
+<div class="card">
+
+<h2>🎓 Select Class | कक्षा चुनें</h2>
+
+<select id="grade">
+<option value="1">Class 1</option>
+<option value="2">Class 2</option>
+<option value="3">Class 3</option>
+<option value="4">Class 4</option>
+<option value="5">Class 5</option>
+<option value="6">Class 6</option>
+<option value="7" selected>Class 7</option>
+<option value="8">Class 8</option>
+<option value="9">Class 9</option>
+<option value="10">Class 10</option>
+<option value="11">Class 11</option>
+<option value="12">Class 12</option>
+</select>
+
+<h2>✍️ Write Your Question</h2>
+<p>अपना गणित का सवाल लिखें।</p>
+
+<textarea id="question"
+placeholder="Example: 25 + 35"></textarea>
+
+<button onclick="solve()">
+🚀 SOLVE NOW | हल करें
+</button>
+
+<div id="result" aria-live="polite"></div>
+
+</div>
+
+<div class="card">
+
+<h2>📸 Photo Question Solver</h2>
+
+<p>Upload Maths Question Photo | सवाल की फोटो डालें</p>
+
+<input type="file" id="photo" accept="image/*">
+
+<img id="preview">
+
+<button onclick="readPhoto()">
+📷 READ PHOTO | फोटो पढ़ें
+</button>
+
+<p id="status"></p>
+
+<textarea id="extracted"
+placeholder="Recognized question will appear here..."></textarea>
+
+<button onclick="solvePhoto()">
+✅ SOLVE PHOTO QUESTION
+</button>
+
+</div>
+
+<div class="card">
+
+<h2>📚 Maths Topics | गणित के विषय</h2>
+
+<p>➕ Addition | जोड़</p>
+<p>➖ Subtraction | घटाव</p>
+<p>✖️ Multiplication | गुणा</p>
+<p>➗ Division | भाग</p>
+<p>📐 Geometry | ज्यामिति</p>
+<p>🔢 Algebra | बीजगणित</p>
+<p>📈 Trigonometry | त्रिकोणमिति</p>
+<p>∫ Calculus | कैलकुलस</p>
+
+</div>
+
+</div>
+
+<footer>
+❤️ Made by Kavya | KAVYA MATH
+</footer>
+
+<script>
+
+const question = document.getElementById("question");
+const result = document.getElementById("result");
+
+function calculate(expression){
+
+let s = expression
+.replace(/[×xX]/g,"*")
+.replace(/[÷]/g,"/")
+.replace(/[−]/g,"-")
+.replace(/\s/g,"");
+
+if(!s || !/^[0-9+\-*/().]+$/.test(s)){
+throw Error("Invalid question");
+}
+
+let i=0;
+
+function number(){
+ if(s[i]==="+"){i++;return number();}
+ if(s[i]==="-"){i++;return -number();}
+
+ let start=i;
+
+ if(s[i]==="("){
+  i++;
+  let v=add();
+  if(s[i]!==")")throw Error();
+  i++;
+  return v;
+ }
+
+ while(/[0-9.]/.test(s[i]||"") && i<s.length)i++;
+
+ if(start===i)throw Error();
+
+ let n=Number(s.slice(start,i));
+ if(!Number.isFinite(n))throw Error();
+
+ return n;
+}
+
+function multiply(){
+ let v=number();
+
+ while(s[i]==="*"||s[i]==="/"){
+  let op=s[i++];
+  let b=number();
+
+  if(op==="*")v*=b;
+  else{
+   if(b===0)throw Error();
+   v/=b;
+  }
+ }
+ return v;
+}
+
+function add(){
+ let v=multiply();
+
+ while(s[i]==="+"||s[i]==="-"){
+  let op=s[i++];
+  let b=multiply();
+  if(op==="+")v+=b;
+  else v-=b;
+ }
+ return v;
+}
+
+let answer=add();
+
+if(i!==s.length || !Number.isFinite(answer)){
+ throw Error();
+}
+
+return answer;
+}
+
+function showAnswer(q){
+
+try{
+
+let answer=calculate(q);
+
+result.style.display="block";
+
+result.innerHTML=`
+<h2>✅ Answer | जवाब</h2>
+<p>Question | सवाल: ${escapeHTML(q)}</p>
+<h1>${answer}</h1>
+<p>English: The answer is ${answer}.</p>
+<p>हिंदी: आपके सवाल का जवाब ${answer} है।</p>
+<p>Class | कक्षा: ${document.getElementById("grade").value}</p>
+`;
+
+}catch(e){
+
+result.style.display="block";
+
+result.innerHTML=`
+<h3>❌ Invalid Question</h3>
+<p>कृपया सही गणित का सवाल लिखें।</p>
+`;
+
+}
+
+}
+
+function escapeHTML(s){
+return s.replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",
+'"':"&quot;","'":"&#39;"
+})[c]);
+}
+
+function solve(){
+showAnswer(question.value.trim());
+}
+
+document.getElementById("photo").addEventListener("change",function(){
+
+let file=this.files[0];
+
+if(!file)return;
+
+let preview=document.getElementById("preview");
+
+preview.src=URL.createObjectURL(file);
+preview.style.display="block";
+
+});
+
+async function readPhoto(){
+
+let file=document.getElementById("photo").files[0];
+let status=document.getElementById("status");
+
+if(!file){
+alert("पहले फोटो चुनें!");
+return;
+}
+
+status.innerText="Reading photo... फोटो पढ़ी जा रही है।";
+
+try{
+
+let output=await Tesseract.recognize(file,"eng");
+
+document.getElementById("extracted").value=
+output.data.text.trim();
+
+status.innerText="Photo read complete! फोटो पढ़ ली गई। अब सवाल जाँचें।";
+
+}catch(e){
+
+status.innerText="Photo reading failed. कृपया साफ फोटो डालें।";
+
+}
+
+}
+
+function solvePhoto(){
+
+let q=document.getElementById("extracted").value.trim();
+
+if(!q){
+alert("पहले फोटो पढ़ें या सवाल लिखें!");
+return;
+}
+
+showAnswer(q);
+
+}
+
+</script>
+
+</body>
+</html>
